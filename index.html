@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Nhận Diện Nhạc Cụ</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.20.0/dist/tf.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      margin-top: 40px;
+    }
+    img {
+      margin-top: 20px;
+      border-radius: 10px;
+    }
+    #result {
+      font-size: 22px;
+      margin-top: 20px;
+      font-weight: bold;
+      color: blue;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🎵 AI Nhận Diện Nhạc Cụ 🎵</h2>
+
+<input type="file" id="imageInput" accept="image/*">
+<br><br>
+
+<img id="preview" width="250"/>
+<p id="result">Đang tải model...</p>
+
+<script>
+const MODEL_URL = "model/";
+let model;
+
+async function loadModel() {
+  try {
+    model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+    document.getElementById("result").innerText = "✅ Model đã sẵn sàng!";
+  } catch (e) {
+    document.getElementById("result").innerText = "❌ Lỗi load model!";
+    console.error(e);
+  }
+}
+
+loadModel();
+
+document.getElementById("imageInput").addEventListener("change", function(event) {
+  const file = event.target.files[0];
+  const img = document.getElementById("preview");
+
+  if (!file) return;
+
+  img.src = window.URL.createObjectURL(file);
+
+  img.onload = async () => {
+
+    if (!model) {
+      document.getElementById("result").innerText = "⏳ Model chưa load xong!";
+      return;
+    }
+
+    const prediction = await model.predict(img);
+
+    let best = prediction[0];
+
+    for (let i = 1; i < prediction.length; i++) {
+      if (prediction[i].probability > best.probability) {
+        best = prediction[i];
+      }
+    }
+
+    document.getElementById("result").innerText =
+      "🎯 Kết quả: " + best.className +
+      " (" + (best.probability * 100).toFixed(1) + "%)";
+  };
+});
+</script>
+
+</body>
+</html>
